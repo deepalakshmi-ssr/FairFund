@@ -1,0 +1,15 @@
+{
+  "name": "fairfund",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Transparent milestone-based crowdfunding platform with optional Ethereum smart-contract integration",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix frontend && npm install --prefix backend && npm install --prefix blockchain",
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "chain": "npm run node --prefix blockchain",
+    "deploy:local": "npm run deploy:local --prefix blockchain"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" }
+}

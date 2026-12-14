@@ -1,0 +1,59 @@
+{
+  "campaigns": [
+    {
+      "id": "clean-water-community",
+      "title": "Clean Water for Every Home",
+      "category": "Community",
+      "description": "Help install a community water purification unit and make safe drinking water more accessible to local families.",
+      "organizer": "Water For All Collective",
+      "goal": 8,
+      "raised": 5.25,
+      "daysLeft": 18,
+      "image": "water",
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "status": "active",
+      "milestones": [
+        { "title": "Site preparation", "amount": 2, "status": "approved" },
+        { "title": "Purchase filtration equipment", "amount": 3, "status": "pending" },
+        { "title": "Installation and testing", "amount": 3, "status": "upcoming" }
+      ]
+    },
+    {
+      "id": "school-library-renewal",
+      "title": "A Library That Opens New Worlds",
+      "category": "Education",
+      "description": "Refresh a public school library with age-appropriate books, reading tables and a welcoming space for students.",
+      "organizer": "Bright Pages Initiative",
+      "goal": 5,
+      "raised": 3.7,
+      "daysLeft": 12,
+      "image": "books",
+      "createdAt": "2026-12-03T10:00:00.000Z",
+      "status": "active",
+      "milestones": [
+        { "title": "Collect book requirements", "amount": 1, "status": "approved" },
+        { "title": "Purchase books and furniture", "amount": 3, "status": "pending" },
+        { "title": "Set up reading space", "amount": 1, "status": "upcoming" }
+      ]
+    },
+    {
+      "id": "community-solar-lights",
+      "title": "Solar Lights for Safer Streets",
+      "category": "Environment",
+      "description": "Bring reliable solar-powered street lighting to pathways used by residents after sunset.",
+      "organizer": "Green Neighbourhoods",
+      "goal": 10,
+      "raised": 6.4,
+      "daysLeft": 24,
+      "image": "solar",
+      "createdAt": "2026-12-05T10:00:00.000Z",
+      "status": "active",
+      "milestones": [
+        { "title": "Community site survey", "amount": 1, "status": "approved" },
+        { "title": "Purchase solar lighting units", "amount": 6, "status": "pending" },
+        { "title": "Installation and handover", "amount": 3, "status": "upcoming" }
+      ]
+    }
+  ],
+  "transactions": []
+}
