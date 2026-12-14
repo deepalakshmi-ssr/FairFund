@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -41,18 +41,37 @@ export default function CampaignDetails({ campaigns, onDonate }) {
     ? Math.min(100, Math.round((raised / goal) * 100))
     : 0;
 
+  const imageClass = {
+    water: 'water-art',
+    books: 'books-art',
+    solar: 'solar-art'
+  }[campaign.image] || 'community-art';
+
   async function donate(event) {
     event.preventDefault();
 
-    setBusy(true);
     setError('');
     setMessage('');
+
+    const contribution = Number(amount);
+
+    if (!donor.trim() || donor.trim().length < 2) {
+      setError('Please enter a valid display name.');
+      return;
+    }
+
+    if (!Number.isFinite(contribution) || contribution < 0.0001) {
+      setError('Please enter a valid contribution amount.');
+      return;
+    }
+
+    setBusy(true);
 
     try {
       await onDonate({
         campaignId: campaign.id,
-        donor,
-        amount: Number(amount)
+        donor: donor.trim(),
+        amount: contribution
       });
 
       setMessage(
@@ -65,29 +84,17 @@ export default function CampaignDetails({ campaigns, onDonate }) {
     }
   }
 
-  const imageClass = {
-    water: 'water-art',
-    books: 'books-art',
-    solar: 'solar-art'
-  }[campaign.image] || 'community-art';
-
   return (
     <div className="page-content inner-page">
-
       <Link to="/explore" className="back-link">
         <ArrowLeft size={15} />
         All campaigns
       </Link>
 
       <div className="details-layout">
-
         <div className="details-main">
-
           <div className={`details-art campaign-art ${imageClass}`}>
-            <span className="art-badge">
-              {campaign.category}
-            </span>
-
+            <span className="art-badge">{campaign.category}</span>
             <span className="art-symbol">✦</span>
           </div>
 
@@ -104,7 +111,6 @@ export default function CampaignDetails({ campaigns, onDonate }) {
           <div className="detail-divider" />
 
           <div className="detail-section-heading">
-
             <div>
               <div className="eyebrow">THE PLAN</div>
               <h2>
@@ -116,20 +122,15 @@ export default function CampaignDetails({ campaigns, onDonate }) {
               <i />
               Transparent tracking
             </span>
-
           </div>
 
           {campaign.milestones?.length > 0 ? (
-
             <div className="milestone-list">
-
               {campaign.milestones.map((milestone, index) => (
-
                 <div
                   className="milestone-row"
                   key={`${milestone.title}-${index}`}
                 >
-
                   <div
                     className={`milestone-check ${
                       milestone.status === 'approved' ? 'done' : ''
@@ -144,7 +145,6 @@ export default function CampaignDetails({ campaigns, onDonate }) {
 
                   <div>
                     <strong>{milestone.title}</strong>
-
                     <small>
                       {milestone.status === 'approved'
                         ? 'Completed / approved'
@@ -155,38 +155,27 @@ export default function CampaignDetails({ campaigns, onDonate }) {
                   </div>
 
                   <b>{milestone.amount} ETH</b>
-
                 </div>
-
               ))}
-
             </div>
-
           ) : (
-
             <div className="empty-milestones">
               The organizer has not added milestones yet.
             </div>
-
           )}
 
           <div className="info-note">
             <ShieldCheck size={17} />
-
             <span>
-              Milestone-based release is enforced by the FairFund
-              smart contract when a campaign is funded on-chain.
-              This campaign's displayed demo data is stored by the API.
+              Milestone-based release is enforced by the FairFund smart
+              contract when a campaign is funded on-chain. This campaign's
+              displayed demo data is stored by the API.
             </span>
           </div>
-
         </div>
 
         <aside className="donation-panel">
-
-          <div className="eyebrow">
-            CAMPAIGN PROGRESS
-          </div>
+          <div className="eyebrow">CAMPAIGN PROGRESS</div>
 
           <div className="raised-number">
             {raised.toFixed(2)} <small>ETH</small>
@@ -202,7 +191,6 @@ export default function CampaignDetails({ campaigns, onDonate }) {
 
           <div className="progress-meta">
             <strong>{percent}% funded</strong>
-
             <span>
               <Clock3 size={14} />
               {campaign.daysLeft} days left
@@ -217,21 +205,19 @@ export default function CampaignDetails({ campaigns, onDonate }) {
           </div>
 
           <form onSubmit={donate}>
-
             <label>
               Your display name
-
               <input
                 value={donor}
                 onChange={(event) => setDonor(event.target.value)}
                 required
                 minLength="2"
+                maxLength="60"
               />
             </label>
 
             <label>
               Amount (ETH)
-
               <input
                 type="number"
                 value={amount}
@@ -243,9 +229,7 @@ export default function CampaignDetails({ campaigns, onDonate }) {
             </label>
 
             <div className="amount-options">
-
               {['0.01', '0.05', '0.1'].map((value) => (
-
                 <button
                   type="button"
                   className={amount === value ? 'selected' : ''}
@@ -254,21 +238,15 @@ export default function CampaignDetails({ campaigns, onDonate }) {
                 >
                   {value} ETH
                 </button>
-
               ))}
-
             </div>
 
             {error && (
-              <div className="form-error">
-                {error}
-              </div>
+              <div className="form-error">{error}</div>
             )}
 
             {message && (
-              <div className="form-success">
-                {message}
-              </div>
+              <div className="form-success">{message}</div>
             )}
 
             <button
@@ -276,21 +254,16 @@ export default function CampaignDetails({ campaigns, onDonate }) {
               disabled={busy}
             >
               {busy ? 'Recording...' : 'Record demo contribution'}
-
               <ArrowUpRight size={16} />
             </button>
-
           </form>
 
           <div className="demo-warning">
             <Info size={15} />
             Demo contribution only. No cryptocurrency is transferred.
           </div>
-
         </aside>
-
       </div>
-
     </div>
   );
 }
