@@ -40,6 +40,12 @@ describe('FairFund Smart Contract', function () {
       ).to.be.revertedWith('Title too short');
     });
 
+    it('should reject a whitespace-only campaign title', async function () {
+      await expect(
+        fairFund.createCampaign('     ', ethers.parseEther('1'), 30)
+      ).to.be.revertedWith('Title cannot be empty');
+    });
+
     it('should reject a campaign with zero funding goal', async function () {
       await expect(
         fairFund.createCampaign('Community Library', 0, 30)
@@ -49,6 +55,12 @@ describe('FairFund Smart Contract', function () {
     it('should reject an invalid campaign duration', async function () {
       await expect(
         fairFund.createCampaign('Community Library', ethers.parseEther('1'), 0)
+      ).to.be.revertedWith('Invalid duration');
+    });
+
+    it('should reject a campaign duration exceeding 365 days', async function () {
+      await expect(
+        fairFund.createCampaign('Community Library', ethers.parseEther('1'), 366)
       ).to.be.revertedWith('Invalid duration');
     });
   });
@@ -115,7 +127,8 @@ describe('FairFund Smart Contract', function () {
         })
       ).to.be.revertedWith('Campaign is fully funded');
     });
-        it('should reject a contribution that exceeds the remaining campaign goal', async function () {
+
+    it('should reject a contribution that exceeds the remaining campaign goal', async function () {
       await fairFund.connect(contributor).donate(1, {
         value: ethers.parseEther('0.8')
       });
