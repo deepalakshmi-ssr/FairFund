@@ -85,6 +85,8 @@ contract FairFund {
         require(!milestone.released, 'Milestone already released');
         require(!hasVoted[campaignId][milestoneId][msg.sender], 'Already voted');
         hasVoted[campaignId][milestoneId][msg.sender] = true;
+        votedYes[campaignId][milestoneId][msg.sender] = support;
+
         if (support) milestone.yesVotes++;
         else milestone.noVotes++;
         emit MilestoneVoted(campaignId, milestoneId, msg.sender, support);
