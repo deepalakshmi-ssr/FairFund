@@ -238,4 +238,84 @@ describe('FairFund Smart Contract', function () {
       expect(milestones[0].noVotes).to.equal(1);
     });
   });
+
+  describe('Milestone Release', function () {
+    beforeEach(async function () {
+      await fairFund.createCampaign(
+        'Community Library',
+        ethers.parseEther('1'),
+        30
+      );
+
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('0.6')
+      });
+
+      await fairFund.connect(secondContributor).donate(1, {
+        value: ethers.parseEther('0.4')
+      });
+
+      await fairFund.proposeMilestone(
+        1,
+        'Buy construction materials',
+        ethers.parseEther('0.5')
+      );
+    });
+
+    it('should release an approved milestone successfully', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, true);
+
+      await expect(
+        fairFund.releaseMilestone(1, 0)
+      ).to.emit(fairFund, 'MilestoneReleased')
+        .withArgs(1, 0, ethers.parseEther('0.5'));
+
+      const campaign = await fairFund.getCampaign(1);
+      const milestones = await fairFund.getMilestones(1);
+
+      expect(campaign.released).to.equal(ethers.parseEther('0.5'));
+      expect(milestones[0].released).to.equal(true);
+    });
+
+    it('should reject milestone release by a non-creator', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, true);
+
+      await expect(
+        fairFund.connect(contributor).releaseMilestone(1, 0)
+      ).to.be.revertedWith('Only creator can release');
+    });
+
+    it('should reject release without majority approval', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, false);
+
+      await expect(
+        fairFund.releaseMilestone(1, 0)
+      ).to.be.revertedWith('Milestone not approved by majority');
+    });
+
+    it('should reject releasing the same milestone twice', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, true);
+
+      await fairFund.releaseMilestone(1, 0);
+
+      await expect(
+        fairFund.releaseMilestone(1, 0)
+      ).to.be.revertedWith('Already released');
+    });
+
+    it('should update the released amount correctly', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, true);
+
+      await fairFund.releaseMilestone(1, 0);
+
+      const campaign = await fairFund.getCampaign(1);
+
+      expect(campaign.released).to.equal(ethers.parseEther('0.5'));
+    });
+  });
 });
