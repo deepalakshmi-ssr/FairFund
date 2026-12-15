@@ -115,6 +115,17 @@ describe('FairFund Smart Contract', function () {
         })
       ).to.be.revertedWith('Campaign is fully funded');
     });
+        it('should reject a contribution that exceeds the remaining campaign goal', async function () {
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('0.8')
+      });
+
+      await expect(
+        fairFund.connect(secondContributor).donate(1, {
+          value: ethers.parseEther('0.5')
+        })
+      ).to.be.revertedWith('Donation exceeds remaining goal');
+    });
   });
 
   describe('Milestone Creation', function () {
