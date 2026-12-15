@@ -49,6 +49,7 @@ contract FairFund {
         uint256 durationDays
     ) external returns (uint256) {
         require(bytes(title).length >= 5, 'Title too short');
+        require(_hasNonWhitespace(bytes(title)), 'Title cannot be empty');
         require(goalWei > 0, 'Goal must be positive');
         require(durationDays > 0 && durationDays <= 365, 'Invalid duration');
 
@@ -88,7 +89,6 @@ contract FairFund {
         require(campaign.totalRaised < campaign.goal, 'Campaign is fully funded');
         require(msg.value > 0, 'Donation must be positive');
 
-        // Prevent donations from exceeding the remaining campaign goal.
         require(
             msg.value <= campaign.goal - campaign.totalRaised,
             'Donation exceeds remaining goal'
@@ -270,5 +270,27 @@ contract FairFund {
                 total += list[i].amount;
             }
         }
+    }
+
+    // Checks whether a title contains at least one non-whitespace character.
+    function _hasNonWhitespace(bytes memory value)
+        private
+        pure
+        returns (bool)
+    {
+        for (uint256 i = 0; i < value.length; i++) {
+            bytes1 character = value[i];
+
+            if (
+                character != 0x20 &&
+                character != 0x09 &&
+                character != 0x0A &&
+                character != 0x0D
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
