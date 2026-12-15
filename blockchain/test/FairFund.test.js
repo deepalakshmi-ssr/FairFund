@@ -318,4 +318,72 @@ describe('FairFund Smart Contract', function () {
       expect(campaign.released).to.equal(ethers.parseEther('0.5'));
     });
   });
+
+  describe('Refund Mechanism', function () {
+    beforeEach(async function () {
+      await fairFund.createCampaign(
+        'Community Library',
+        ethers.parseEther('1'),
+        30
+      );
+
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('0.5')
+      });
+    });
+
+    it('should allow a contributor to claim a refund after an unsuccessful campaign', async function () {
+      await ethers.provider.send('evm_increaseTime', [31 * 24 * 60 * 60]);
+      await ethers.provider.send('evm_mine', []);
+
+      await fairFund.connect(contributor).claimRefund(1);
+
+      expect(
+        await fairFund.contributions(1, contributor.address)
+      ).to.equal(0);
+
+      expect(
+        await ethers.provider.getBalance(await fairFund.getAddress())
+      ).to.equal(0);
+    });
+
+    it('should reject a refund claim before the campaign deadline', async function () {
+      await expect(
+        fairFund.connect(contributor).claimRefund(1)
+      ).to.be.reverted;
+    });
+
+    it('should reject a refund if the funding goal has been reached', async function () {
+      await fairFund.connect(secondContributor).donate(1, {
+        value: ethers.parseEther('0.5')
+      });
+
+      await ethers.provider.send('evm_increaseTime', [31 * 24 * 60 * 60]);
+      await ethers.provider.send('evm_mine', []);
+
+      await expect(
+        fairFund.connect(contributor).claimRefund(1)
+      ).to.be.reverted;
+    });
+
+    it('should reject a refund claim from someone who did not contribute', async function () {
+      await ethers.provider.send('evm_increaseTime', [31 * 24 * 60 * 60]);
+      await ethers.provider.send('evm_mine', []);
+
+      await expect(
+        fairFund.connect(outsider).claimRefund(1)
+      ).to.be.reverted;
+    });
+
+    it('should reject claiming the same refund twice', async function () {
+      await ethers.provider.send('evm_increaseTime', [31 * 24 * 60 * 60]);
+      await ethers.provider.send('evm_mine', []);
+
+      await fairFund.connect(contributor).claimRefund(1);
+
+      await expect(
+        fairFund.connect(contributor).claimRefund(1)
+      ).to.be.reverted;
+    });
+  });
 });
