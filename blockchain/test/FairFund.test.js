@@ -5,9 +5,11 @@ describe('FairFund Smart Contract', function () {
   let fairFund;
   let owner;
   let contributor;
+  let secondContributor;
+  let outsider;
 
   beforeEach(async function () {
-    [owner, contributor] = await ethers.getSigners();
+    [owner, contributor, secondContributor, outsider] = await ethers.getSigners();
 
     const FairFund = await ethers.getContractFactory('FairFund');
     fairFund = await FairFund.deploy();
@@ -112,6 +114,128 @@ describe('FairFund Smart Contract', function () {
           value: ethers.parseEther('0.1')
         })
       ).to.be.revertedWith('Campaign is fully funded');
+    });
+  });
+
+  describe('Milestone Creation', function () {
+    beforeEach(async function () {
+      await fairFund.createCampaign(
+        'Community Library',
+        ethers.parseEther('1'),
+        30
+      );
+    });
+
+    it('should allow the creator to propose a milestone after reaching the goal', async function () {
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('1')
+      });
+
+      await fairFund.proposeMilestone(
+        1,
+        'Buy construction materials',
+        ethers.parseEther('0.4')
+      );
+
+      const milestones = await fairFund.getMilestones(1);
+
+      expect(milestones.length).to.equal(1);
+      expect(milestones[0].description).to.equal('Buy construction materials');
+      expect(milestones[0].amount).to.equal(ethers.parseEther('0.4'));
+      expect(milestones[0].released).to.equal(false);
+    });
+
+    it('should reject a milestone proposal before reaching the funding goal', async function () {
+      await expect(
+        fairFund.proposeMilestone(
+          1,
+          'Buy construction materials',
+          ethers.parseEther('0.4')
+        )
+      ).to.be.revertedWith('Goal not reached yet');
+    });
+
+    it('should reject a milestone proposal from a non-creator', async function () {
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('1')
+      });
+
+      await expect(
+        fairFund.connect(contributor).proposeMilestone(
+          1,
+          'Buy construction materials',
+          ethers.parseEther('0.4')
+        )
+      ).to.be.revertedWith('Only creator can propose');
+    });
+
+    it('should reject a milestone amount exceeding available funds', async function () {
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('1')
+      });
+
+      await expect(
+        fairFund.proposeMilestone(
+          1,
+          'Buy construction materials',
+          ethers.parseEther('1.5')
+        )
+      ).to.be.revertedWith('Amount exceeds available funds');
+    });
+  });
+
+  describe('Milestone Voting', function () {
+    beforeEach(async function () {
+      await fairFund.createCampaign(
+        'Community Library',
+        ethers.parseEther('1'),
+        30
+      );
+
+      await fairFund.connect(contributor).donate(1, {
+        value: ethers.parseEther('0.6')
+      });
+
+      await fairFund.connect(secondContributor).donate(1, {
+        value: ethers.parseEther('0.4')
+      });
+
+      await fairFund.proposeMilestone(
+        1,
+        'Buy construction materials',
+        ethers.parseEther('0.5')
+      );
+    });
+
+    it('should allow a contributor to vote on a milestone', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+
+      expect(await fairFund.hasVoted(1, 0, contributor.address)).to.equal(true);
+      expect(await fairFund.votedYes(1, 0, contributor.address)).to.equal(true);
+    });
+
+    it('should reject voting by a non-contributor', async function () {
+      await expect(
+        fairFund.connect(outsider).voteOnMilestone(1, 0, true)
+      ).to.be.revertedWith('Only contributors can vote');
+    });
+
+    it('should reject a second vote from the same contributor', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+
+      await expect(
+        fairFund.connect(contributor).voteOnMilestone(1, 0, false)
+      ).to.be.revertedWith('Already voted');
+    });
+
+    it('should correctly update yes and no vote counts', async function () {
+      await fairFund.connect(contributor).voteOnMilestone(1, 0, true);
+      await fairFund.connect(secondContributor).voteOnMilestone(1, 0, false);
+
+      const milestones = await fairFund.getMilestones(1);
+
+      expect(milestones[0].yesVotes).to.equal(1);
+      expect(milestones[0].noVotes).to.equal(1);
     });
   });
 });
